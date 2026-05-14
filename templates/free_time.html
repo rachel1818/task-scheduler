@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Free Time — To Do List{% endblock %}
+
+{% block content %}
+
+<div class="section-label animate-pop">◆ FREE TIME FINDER ◆</div>
+
+<!-- ── Input card ─────────────────────────────────────────── -->
+<div class="free-time-input-card animate-float-in" style="animation-delay:.05s">
+  <div class="free-time-icon-wrap">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round" width="42" height="42">
+      <path d="M18 8h1a4 4 0 0 1 0 8h-1"/>
+      <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/>
+      <line x1="6" y1="1" x2="6" y2="4"/>
+      <line x1="10" y1="1" x2="10" y2="4"/>
+      <line x1="14" y1="1" x2="14" y2="4"/>
+    </svg>
+  </div>
+  <h2 class="free-time-heading">How much free time do you have?</h2>
+  <p class="free-time-sub">Enter the time you have available and we'll show you which tasks fit.</p>
+
+  <form class="free-time-form" method="GET" action="{{ url_for('main.free_time') }}">
+    <div class="free-time-field-wrap">
+      <input
+        type="text"
+        name="free_time"
+        class="field-input free-time-field {% if error %}input-error{% endif %}"
+        placeholder="HH:MM  e.g. 00:45"
+        value="{{ free_time_input }}"
+        maxlength="5"
+        autocomplete="off"
+      />
+      <button type="submit" class="btn-primary">Find Tasks</button>
+    </div>
+    {% if error %}
+      <p class="field-error" style="margin-top:.4rem">{{ error }}</p>
+    {% endif %}
+    <p class="free-time-hint">Format: HH:MM &nbsp;·&nbsp; e.g. 00:30 = 30 min &nbsp;·&nbsp; 01:00 = 1 hour</p>
+  </form>
+</div>
+
+<!-- ── Results ────────────────────────────────────────────── -->
+{% if free_time_input and not error %}
+
+  {% if matching_tasks %}
+
+  <div class="free-time-results-header animate-slide-left" style="animation-delay:.1s">
+    <span class="free-time-badge">
+      {{ matching_tasks|length }} task{{ 's' if matching_tasks|length != 1 }} fit
+    </span>
+    <span class="free-time-summary">
+      Using <strong>{{ '%02d:%02d' % (total_used // 60, total_used % 60) }}</strong>
+      of your <strong>{{ free_time_input }}</strong>
+      &nbsp;·&nbsp;
+      <span class="free-time-remaining">
+        {% set remaining = free_mins - total_used %}
+        {{ '%02d:%02d' % (remaining // 60, remaining % 60) }} remaining
+      </span>
+    </span>
+  </div>
+
+  <div class="tasks-separator animate-bar" style="animation-delay:.12s"></div>
+
+  <div class="task-grid">
+    {% for task in matching_tasks %}
+    <div class="task-card animate-fade-up" style="animation-delay: {{ loop.index0 * 40 + 140 }}ms">
+      <span class="priority-badge badge-{{ task.priority }}">{{ task.priority | capitalize }}</span>
+      <div class="task-card-body">
+        <h3 class="task-name">{{ task.task_name }}</h3>
+        <div class="task-meta">
+          <span class="task-time">⏱ {{ task.estimated_time }}</span>
+          {% if task.scheduled_day %}
+            <span class="task-day-chip">Day {{ task.scheduled_day }}</span>
+          {% endif %}
+          <span class="status-chip chip-pending">Pending</span>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+
+  <div class="empty-day animate-fade-in" style="animation-delay:.12s; margin-top:1.5rem">
+    <div class="empty-icon">⏳</div>
+    <p style="margin-top:.5rem">No pending tasks fit within <strong>{{ free_time_input }}</strong>.<br>
+    Try a longer window or add shorter tasks.</p>
+  </div>
+
+  {% endif %}
+
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Home — To Do List{% endblock %}
+
+{% block content %}
+
+<!-- ══════════════════════════════════════════════════════════
+     ALL DONE screen
+═══════════════════════════════════════════════════════════ -->
+{% if all_done %}
+<div class="section-label animate-pop">◆ MISSION COMPLETE ◆</div>
+<div class="all-done-container animate-float-in" style="animation-delay:.08s">
+  <div class="all-done-emoji">🎉</div>
+  <h1 class="all-done-title">All Done!</h1>
+  <p class="all-done-sub">You've completed every task. Great job staying on top of things!</p>
+  <div class="xp-bar-wrap" style="margin: 1.5rem auto; max-width: 420px;">
+    <div class="xp-bar-fill" style="width: 100%;"></div>
+  </div>
+  <p class="xp-label">100% Complete</p>
+  <a href="{{ url_for('main.create_task') }}" class="btn-primary" style="margin-top:1.5rem; display:inline-block;">
+    Add New Tasks
+  </a>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     NO SCHEDULE yet  →  Daily Mission Board empty state
+═══════════════════════════════════════════════════════════ -->
+{% elif no_schedule %}
+
+<div class="section-label animate-pop">◆ DAILY MISSION BOARD ◆</div>
+
+<div class="mission-card animate-float-in" style="animation-delay:.1s">
+  <div class="mission-icon-wrap">
+    <div class="mission-target">
+      <div class="target-ring ring-outer"></div>
+      <div class="target-ring ring-mid"></div>
+      <div class="target-ring ring-inner"></div>
+      <div class="target-cross"></div>
+    </div>
+  </div>
+
+  {% if total_tasks == 0 %}
+    <h2 class="mission-title">No Active Missions</h2>
+    <p class="mission-sub">Drop your active missions on the Create Tasks screen<br>to activate your daily mission board.</p>
+    <div class="mission-actions">
+      <a href="{{ url_for('main.create_task') }}" class="btn-primary">Create Tasks</a>
+      <a href="{{ url_for('main.generate_schedule') }}" class="btn-outline">Schedule Now</a>
+    </div>
+  {% else %}
+    <h2 class="mission-title">{{ total_tasks }} Mission{{ 's' if total_tasks != 1 }} Queued</h2>
+    <p class="mission-sub">Your missions are loaded — generate your schedule<br>to activate your daily mission board.</p>
+    <div class="mission-actions">
+      <a href="{{ url_for('main.generate_schedule') }}" class="btn-primary">Generate Schedule</a>
+      <a href="{{ url_for('main.create_task') }}" class="btn-outline">Add More Tasks</a>
+    </div>
+  {% endif %}
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MAIN HOME — active schedule
+═══════════════════════════════════════════════════════════ -->
+{% else %}
+
+<!-- Section label -->
+<div class="section-label animate-pop">◆ DAILY MISSION BOARD ◆</div>
+
+<!-- Status bar -->
+<div class="status-bar animate-float-in" style="animation-delay:.05s">
+  <div class="day-badge animate-stat" style="animation-delay:.12s">
+    <span class="day-label">Day</span>
+    <span class="day-number">{{ state.current_day }}</span>
+    <span class="day-of">of {{ state.total_days }}</span>
+  </div>
+
+  {% set fire_level = 'inferno' if streak >= 14 else ('high' if streak >= 7 else ('med' if streak >= 3 else ('low' if streak >= 1 else 'none'))) %}
+  <div class="streak-badge animate-stat" id="streak-badge"
+       data-fire="{{ fire_level }}" data-streak="{{ streak }}"
+       style="animation-delay:.15s">
+    <span class="streak-fire-emoji" id="streak-fire-emoji">{{ '🔥' if streak > 0 else '—' }}</span>
+    <div class="streak-info">
+      <span class="streak-count" id="streak-count">{{ streak }}</span>
+      <span class="streak-label-text" id="streak-label-text">{{ 'ON FIRE' if streak >= 7 else 'DAY STREAK' }}</span>
+    </div>
+  </div>
+
+  <div class="status-center animate-fade-up" style="animation-delay:.18s">
+    <div class="pending-label">{{ pending_total }} mission{{ 's' if pending_total != 1 }} remaining</div>
+    {% if time_label %}
+      <div class="time-remaining" id="time-remaining">{{ time_label }} of work left today</div>
+    {% else %}
+      <div class="time-remaining" id="time-remaining" style="display:none;"></div>
+    {% endif %}
+  </div>
+
+  <div class="level-section animate-slide-right" style="animation-delay:.22s">
+    <div class="level-header">
+      <div class="level-badge-chip" id="level-badge-chip">
+        <span class="level-label-sm">LVL</span>
+        <span class="level-num" id="level-num">{{ level }}</span>
+      </div>
+      <span class="level-name-text" id="level-name">{{ level_name }}</span>
+    </div>
+    <div class="level-xp-bar-wrap">
+      <div class="level-xp-fill" id="level-xp-bar" style="width: {{ xp_percent_lvl }}%;"></div>
+    </div>
+    <div class="level-xp-label" id="level-xp-label">{{ xp_in_level }}/{{ xp_to_next }} XP</div>
+  </div>
+</div>
+
+<!-- Day complete celebration (hidden until triggered) -->
+<div id="day-complete-banner" class="day-complete-banner" style="display:none;">
+  <span>◆ Day {{ state.current_day }} Complete! ◆</span>
+  <span class="loading-dots"><span>.</span><span>.</span><span>.</span></span>
+</div>
+
+<!-- Level-up banner (shown by JS on level up) -->
+<div id="level-up-banner" class="level-up-banner"></div>
+
+<!-- Task cards -->
+<div class="tasks-header animate-slide-left" style="animation-delay:.28s">
+  <h2 class="tasks-title">Today's Missions</h2>
+  <a href="{{ url_for('main.create_task') }}" class="btn-outline">+ Add Missions</a>
+</div>
+
+<!-- Angular separator bar -->
+<div class="tasks-separator animate-bar" style="animation-delay:.34s"></div>
+
+<div class="task-grid" id="task-grid">
+  {% if today_tasks %}
+    {% for task in today_tasks %}
+    <div class="task-card animate-fade-up" id="task-card-{{ task.id }}"
+         style="animation-delay: {{ loop.index0 * 50 }}ms"
+         data-id="{{ task.id }}"
+         data-priority="{{ task.priority }}">
+
+      <span class="priority-badge badge-{{ task.priority }}">{{ task.priority | capitalize }}</span>
+
+      <div class="task-card-body">
+        <h3 class="task-name">{{ task.task_name }}</h3>
+        <div class="task-meta">
+          <span class="task-time">⏱ {{ task.estimated_time }}</span>
+        </div>
+      </div>
+
+      <button class="btn-complete"
+              onclick="completeTask({{ task.id }}, this)"
+              aria-label="Mark {{ task.task_name }} as complete">
+        ✓ Done
+      </button>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty-day animate-fade-up">
+      <p>No missions scheduled for today.</p>
+      <form action="{{ url_for('main.next_day') }}" method="POST" style="margin-top:1rem;">
+        <button type="submit" class="btn-primary">Skip to next day →</button>
+      </form>
+    </div>
+  {% endif %}
+</div>
+
+{% endif %}
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+  const STATE = {
+    currentDay:     {{ state.current_day if state else 1 }},
+    totalDays:      {{ state.total_days if state and state.total_days else 0 }},
+    totalTasks:     {{ total_tasks if total_tasks is defined else 0 }},
+    completedTasks: {{ completed_tasks if completed_tasks is defined else 0 }},
+    streak:         {{ streak if streak is defined else 0 }},
+    level:          {{ level if level is defined else 1 }},
+    levelName:      "{{ level_name if level_name is defined else 'Recruit' }}",
+  };
+</script>
+{% endblock %}

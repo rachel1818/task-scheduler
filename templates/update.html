@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}Manage Tasks — Task Scheduler{% endblock %}
+
+{% block content %}
+<div class="section-label animate-pop">◆ MISSION MANAGEMENT ◆</div>
+<div class="page-header animate-slide-left" style="animation-delay:.07s">
+  <h1>Manage Tasks</h1>
+  <p class="page-sub">Track progress, mark tasks complete, or edit task details.</p>
+</div>
+
+{% if not all_tasks %}
+<div class="empty-state animate-fade-up">
+  <div class="empty-icon">🗂</div>
+  <p>No tasks yet. <a href="{{ url_for('main.create_task') }}">Create some tasks</a> to get started.</p>
+</div>
+
+{% else %}
+
+<!-- ── Edit modal ──────────────────────────────────────────── -->
+<div id="edit-modal" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true"
+     aria-labelledby="edit-modal-title">
+  <div class="modal-box animate-slide-down">
+    <h3 id="edit-modal-title">Edit Task</h3>
+    <input type="hidden" id="edit-task-id" />
+
+    <div class="field-group">
+      <label for="edit-task-name">Task Name</label>
+      <input type="text" id="edit-task-name" class="field-input" />
+      <span class="field-error" id="edit-err-task-name"></span>
+    </div>
+    <div class="field-group">
+      <label for="edit-task-time">Time (HH:MM)</label>
+      <input type="text" id="edit-task-time" class="field-input" maxlength="5" placeholder="01:30" />
+      <span class="field-error" id="edit-err-estimated-time"></span>
+    </div>
+    <div class="field-group">
+      <label>Priority</label>
+      <div class="priority-pills">
+        <input type="radio" name="edit_priority" id="edit-p-high"   value="high"   />
+        <label for="edit-p-high"   class="pill pill-high">High</label>
+        <input type="radio" name="edit_priority" id="edit-p-medium" value="medium" />
+        <label for="edit-p-medium" class="pill pill-medium">Medium</label>
+        <input type="radio" name="edit_priority" id="edit-p-low"    value="low"    />
+        <label for="edit-p-low"    class="pill pill-low">Low</label>
+      </div>
+      <span class="field-error" id="edit-err-priority"></span>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-primary" onclick="saveEdit()">Save Changes</button>
+      <button class="btn-outline" onclick="closeEditModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Task groups by day ─────────────────────────────────── -->
+{% for day in by_day|sort %}
+  {% set tasks_in_day = by_day[day] %}
+  <section class="day-section animate-fade-up" style="animation-delay: {{ loop.index0 * 40 }}ms">
+    <div class="day-section-header">
+      {% if day == 0 %}
+        <h2 class="day-section-title">Unscheduled</h2>
+      {% else %}
+        <h2 class="day-section-title">Day {{ day }}</h2>
+      {% endif %}
+      <span class="day-section-count">{{ tasks_in_day|length }} task{{ 's' if tasks_in_day|length != 1 }}</span>
+    </div>
+
+    <div class="task-card-list">
+      {% for task in tasks_in_day %}
+      <div class="task-card update-card"
+           id="task-card-{{ task.id }}"
+           data-id="{{ task.id }}"
+           data-name="{{ task.task_name }}"
+           data-time="{{ task.estimated_time }}"
+           data-priority="{{ task.priority }}"
+           data-day="{{ task.scheduled_day or 0 }}">
+
+        <span class="priority-badge badge-{{ task.priority }}">{{ task.priority | capitalize }}</span>
+
+        <div class="task-card-body">
+          <h3 class="task-name" id="task-name-{{ task.id }}">{{ task.task_name }}</h3>
+          <div class="task-meta">
+            <span class="task-time">⏱ {{ task.estimated_time }}</span>
+            <span class="status-chip chip-pending">Pending</span>
+            <span class="task-day-chip">Day {{ task.scheduled_day or '?' }}</span>
+          </div>
+        </div>
+
+        <div class="task-card-actions">
+          <button class="btn-complete" onclick="completeTask({{ task.id }}, this)">✓ Done</button>
+          <button class="btn-edit" onclick="openEditModal({{ task.id }})">✎ Edit</button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+{% endfor %}
+{% endif %}
+
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+  // ── Edit modal ─────────────────────────────────────────────
+  function openEditModal(taskId) {
+    const card = document.getElementById('task-card-' + taskId);
+    document.getElementById('edit-task-id').value    = taskId;
+    document.getElementById('edit-task-name').value  = card.dataset.name;
+    document.getElementById('edit-task-time').value  = card.dataset.time;
+    const prio = card.dataset.priority;
+    document.querySelector(`input[name="edit_priority"][value="${prio}"]`).checked = true;
+    // Clear previous errors
+    ['task-name','estimated-time','priority'].forEach(f => {
+      document.getElementById('edit-err-' + f).textContent = '';
+    });
+    const modal = document.getElementById('edit-modal');
+    modal.style.display = 'flex';
+    setTimeout(() => modal.querySelector('.modal-box').classList.add('modal-visible'), 10);
+    document.getElementById('edit-task-name').focus();
+  }
+
+  function closeEditModal() {
+    const modal = document.getElementById('edit-modal');
+    modal.querySelector('.modal-box').classList.remove('modal-visible');
+    setTimeout(() => { modal.style.display = 'none'; }, 250);
+  }
+
+  // Close on backdrop click
+  document.getElementById('edit-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeEditModal();
+  });
+
+  // Auto-format HH:MM
+  document.getElementById('edit-task-time').addEventListener('input', function() {
+    let v = this.value.replace(/\D/g, '');
+    if (v.length >= 3) v = v.slice(0,2) + ':' + v.slice(2,4);
+    this.value = v;
+  });
+
+  async function saveEdit() {
+    const taskId = document.getElementById('edit-task-id').value;
+    const name   = document.getElementById('edit-task-name').value;
+    const time   = document.getElementById('edit-task-time').value;
+    const prio   = document.querySelector('input[name="edit_priority"]:checked')?.value || '';
+
+    // Clear errors
+    ['task-name','estimated-time','priority'].forEach(f => {
+      document.getElementById('edit-err-' + f).textContent = '';
+    });
+
+    const res  = await fetch(`/edit/${taskId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ task_name: name, estimated_time: time, priority: prio }),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      if (data.errors) {
+        data.errors.forEach(err => {
+          const key = err.field.replace('_', '-');
+          const el  = document.getElementById('edit-err-' + key);
+          if (el) el.textContent = err.message;
+        });
+      }
+      return;
+    }
+
+    // Update card in place
+    const card = document.getElementById('task-card-' + taskId);
+    card.dataset.name     = data.task.task_name;
+    card.dataset.time     = data.task.estimated_time;
+    card.dataset.priority = data.task.priority;
+
+    // Update visible elements
+    card.querySelector('.task-name').textContent = data.task.task_name;
+    card.querySelector('.task-time').textContent = '⏱ ' + data.task.estimated_time;
+    const badge = card.querySelector('.priority-badge');
+    badge.className   = `priority-badge badge-${data.task.priority}`;
+    badge.textContent = data.task.priority.charAt(0).toUpperCase() + data.task.priority.slice(1);
+
+    // Yellow highlight pulse
+    card.classList.add('card-highlight');
+    setTimeout(() => card.classList.remove('card-highlight'), 900);
+
+    // Update any other rescheduled cards
+    if (data.rescheduled && data.rescheduled.length) {
+      data.rescheduled.forEach(r => {
+        const otherCard = document.getElementById('task-card-' + r.id);
+        if (otherCard) {
+          otherCard.dataset.day = r.scheduled_day;
+          const dayChip = otherCard.querySelector('.task-day-chip');
+          if (dayChip) dayChip.textContent = 'Day ' + r.scheduled_day;
+        }
+      });
+    }
+
+    closeEditModal();
+    showToast('Task updated!', 'success');
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,416 @@
+/* ═══════════════════════════════════════════════════════════
+   TASKROYALE — animations.css
+═══════════════════════════════════════════════════════════ */
+
+/* ── Nav icon pulse (active state) ──────────────────────── */
+@keyframes navIconPulse {
+  0%, 100% { filter: drop-shadow(0 0 4px rgba(124,58,237,.45)); transform: scale(1); }
+  50%       { filter: drop-shadow(0 0 9px rgba(124,58,237,.75)); transform: scale(1.08) translateY(-1px); }
+}
+
+/* ── Fade up (page load stagger) ─────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(22px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-up { animation: fadeUp .42s ease both; }
+
+/* ── Fade in ─────────────────────────────────────────────── */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.animate-fade-in { animation: fadeIn .35s ease both; }
+
+/* ── Slide in from top (modal) ───────────────────────────── */
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-slide-down { animation: slideDown .28s cubic-bezier(.4,0,.2,1) both; }
+
+/* ── Slide out up ────────────────────────────────────────── */
+@keyframes slideUp {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-20px); }
+}
+.animate-slide-up { animation: slideUp .22s ease both; }
+
+/* ── Task card fade-out on complete ──────────────────────── */
+@keyframes cardFadeOut {
+  0%   { opacity: 1; transform: scale(1) translateX(0); }
+  40%  { opacity: .6; transform: scale(1.02) translateX(0); }
+  100% { opacity: 0; transform: scale(.94) translateX(30px); max-height: 0; padding: 0; margin: 0; }
+}
+.card-fade-out { animation: cardFadeOut .45s ease forwards; overflow: hidden; }
+
+/* ── Task card fade-in (undo restore) ────────────────────── */
+@keyframes cardFadeIn {
+  0%   { opacity: 0; transform: scale(.94) translateY(12px); }
+  65%  { transform: scale(1.02) translateY(0); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.card-restore { animation: cardFadeIn .48s ease both; }
+
+/* ── Green flash on undo ─────────────────────────────────── */
+@keyframes greenFlash {
+  0%   { box-shadow: 0 0 0 0 rgba(102,187,106,0); }
+  30%  { box-shadow: 0 0 0 7px rgba(102,187,106,.5); }
+  100% { box-shadow: 0 0 0 0 rgba(102,187,106,0); }
+}
+.card-green-flash { animation: greenFlash .7s ease; }
+
+/* ── Yellow highlight pulse (edit save) ──────────────────── */
+@keyframes yellowPulse {
+  0%   { background-color: #fff; }
+  30%  { background-color: #fff3cc; }
+  100% { background-color: #fff; }
+}
+.card-highlight { animation: yellowPulse .9s ease; }
+
+/* ── Pink shimmer sweep (card hover accent) ──────────────── */
+@keyframes shimmerSweep {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+.task-card::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgba(139,92,246,.05) 50%,
+    transparent 65%
+  );
+  background-size: 200% 100%;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .2s;
+}
+.task-card:hover::after {
+  opacity: 1;
+  animation: shimmerSweep 1.4s ease infinite;
+}
+
+/* ── Shake (validation error) ────────────────────────────── */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%       { transform: translateX(-7px); }
+  40%       { transform: translateX(7px); }
+  60%       { transform: translateX(-4px); }
+  80%       { transform: translateX(4px); }
+}
+.shake { animation: shake .38s ease; }
+
+/* ── Blob float ──────────────────────────────────────────── */
+@keyframes blobFloat1 {
+  0%, 100% { transform: translate(0,0) scale(1); }
+  33%       { transform: translate(44px, 32px) scale(1.06); }
+  66%       { transform: translate(-22px, 52px) scale(.97); }
+}
+@keyframes blobFloat2 {
+  0%, 100% { transform: translate(0,0) scale(1); }
+  40%       { transform: translate(-52px, -30px) scale(1.08); }
+  70%       { transform: translate(22px, 22px) scale(.94); }
+}
+@keyframes blobFloat3 {
+  0%, 100% { transform: translate(0,0) scale(1); }
+  50%       { transform: translate(32px, -42px) scale(1.07); }
+}
+
+/* ── Floating particles ──────────────────────────────────── */
+@keyframes particleRise {
+  0%   { transform: translateY(0) scale(1);   opacity: .7; }
+  80%  { opacity: .4; }
+  100% { transform: translateY(-100vh) scale(.4); opacity: 0; }
+}
+@keyframes particleDrift {
+  0%   { transform: translateX(0); }
+  50%  { transform: translateX(28px); }
+  100% { transform: translateX(0); }
+}
+.particle {
+  position: fixed;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  animation: particleRise var(--dur, 9s) linear infinite,
+             particleDrift var(--drift, 4s) ease-in-out infinite;
+}
+.particle:nth-child(1)  { left:  5%; bottom:-10px; width: 5px;  height: 5px;  background:#A78BFA; opacity:.7; --dur:11s;  --drift:3.5s; animation-delay:0s; }
+.particle:nth-child(2)  { left: 18%; bottom:-10px; width: 4px;  height: 4px;  background:#F472B6; opacity:.5; --dur:14s;  --drift:5s;   animation-delay:-3s; }
+.particle:nth-child(3)  { left: 32%; bottom:-10px; width: 5px;  height: 5px;  background:#C4B5FD; opacity:.6; --dur:10s;  --drift:4s;   animation-delay:-6s; }
+.particle:nth-child(4)  { left: 50%; bottom:-10px; width: 4px;  height: 4px;  background:#A78BFA; opacity:.55;--dur:13s;  --drift:5.5s; animation-delay:-2s; }
+.particle:nth-child(5)  { left: 68%; bottom:-10px; width: 5px;  height: 5px;  background:#F472B6; opacity:.5; --dur:9.5s; --drift:4.5s; animation-delay:-8s; }
+.particle:nth-child(6)  { left: 82%; bottom:-10px; width: 4px;  height: 4px;  background:#C4B5FD; opacity:.6; --dur:12s;  --drift:3.8s; animation-delay:-4s; }
+.particle:nth-child(7)  { left: 93%; bottom:-10px; width: 4px;  height: 4px;  background:#A78BFA; opacity:.5; --dur:15s;  --drift:6s;   animation-delay:-9s; }
+.particle:nth-child(8)  { display:none; }
+.particle:nth-child(9)  { display:none; }
+.particle:nth-child(10) { display:none; }
+
+/* ── Navbar brand shimmer ────────────────────────────────── */
+@keyframes brandShimmer {
+  0%, 100% { opacity: .9; }
+  50%       { opacity: 1; filter: drop-shadow(0 0 5px rgba(124,58,237,.25)); }
+}
+.nav-brand { animation: brandShimmer 4s ease-in-out infinite; }
+
+/* ── Navbar bottom-border pulse ──────────────────────────── */
+@keyframes navBorderPulse {
+  0%, 100% { box-shadow: 0 2px 18px rgba(91,33,182,.10), 0 4px 24px rgba(0,0,0,.05); }
+  50%       { box-shadow: 0 2px 26px rgba(91,33,182,.18), 0 6px 32px rgba(0,0,0,.07); }
+}
+.navbar { animation: navBorderPulse 6s ease-in-out infinite; }
+
+/* ── Section label glow pulse ────────────────────────────── */
+@keyframes labelGlow {
+  0%, 100% { filter: brightness(1); }
+  50%       { filter: brightness(1.08); }
+}
+.section-label { animation: labelGlow 4s ease-in-out infinite; }
+
+/* ── Day badge entrance ──────────────────────────────────── */
+@keyframes badgePop {
+  0%   { transform: scale(.7); opacity: 0; }
+  70%  { transform: scale(1.08); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.day-badge { animation: badgePop .55s cubic-bezier(.4,0,.2,1) both; }
+
+/* ── XP bar fill slide ───────────────────────────────────── */
+@keyframes xpPulse {
+  0%   { filter: brightness(1); }
+  50%  { filter: brightness(1.25); }
+  100% { filter: brightness(1); }
+}
+.xp-pulse { animation: xpPulse .55s ease; }
+
+/* ── XP bar gentle shimmer (always on) ──────────────────── */
+@keyframes xpShimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+.xp-bar-fill {
+  background: linear-gradient(90deg, #D97706, #5B21B6, #D97706);
+  background-size: 200% 100%;
+  animation: xpShimmer 3.5s linear infinite;
+}
+
+/* ── Day complete banner pop ─────────────────────────────── */
+@keyframes celebrationPop {
+  0%   { transform: scale(.82); opacity: 0; }
+  55%  { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.day-complete-banner { animation: celebrationPop .48s cubic-bezier(.4,0,.2,1) both; }
+
+/* ── Dot bounce (loading) ────────────────────────────────── */
+@keyframes dotBounce {
+  0%, 80%, 100% { transform: translateY(0); }
+  40%            { transform: translateY(-7px); }
+}
+
+/* ── Button hover lift ───────────────────────────────────── */
+.btn-primary:hover,
+.btn-complete:hover,
+.btn-nav-cta:hover {
+  transform: translateY(-2px) scale(1.03);
+}
+.btn-primary:active,
+.btn-complete:active {
+  transform: translateY(1px) scale(.98);
+}
+
+/* ── Primary button persistent glow pulse ────────────────── */
+@keyframes btnGlow {
+  0%, 100% { box-shadow: 0 3px 0 #5B21B6, 0 0 14px rgba(124,58,237,.25); }
+  50%       { box-shadow: 0 3px 0 #5B21B6, 0 0 28px rgba(124,58,237,.45); }
+}
+.btn-primary { animation: btnGlow 2.8s ease-in-out infinite; }
+.btn-primary:hover, .btn-primary:active { animation: none; }
+
+/* ── Mission target ring pulse ───────────────────────────── */
+@keyframes targetPulse {
+  0%, 100% { transform: scale(1); opacity: .45; }
+  50%       { transform: scale(1.10); opacity: .80; }
+}
+.ring-outer { animation: targetPulse 2.2s ease-in-out infinite; }
+.ring-mid   { animation: targetPulse 2.2s ease-in-out infinite; animation-delay: .3s; }
+.ring-inner { animation: targetPulse 2.2s ease-in-out infinite; animation-delay: .6s; }
+
+/* ── Target crosshair slow rotate ────────────────────────── */
+@keyframes crossRotate {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+.target-cross { animation: crossRotate 12s linear infinite; }
+
+/* ── Undo button glow ────────────────────────────────────── */
+@keyframes undoGlow {
+  0%, 100% { box-shadow: 0 0 7px rgba(244,63,94,.28); }
+  50%       { box-shadow: 0 0 18px rgba(244,63,94,.55); }
+}
+.undo-on { animation: undoGlow 2.5s ease-in-out infinite; }
+
+
+/* ── Priority badge entrance ─────────────────────────────── */
+@keyframes badgeFade {
+  from { opacity: 0; transform: scale(.7); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.priority-badge { animation: badgeFade .3s ease both; }
+
+/* ── Pop-in entrance (for cards, badges, headers) ────────── */
+@keyframes popIn {
+  0%   { opacity: 0; transform: scale(.80) translateY(18px); }
+  60%  { transform: scale(1.04) translateY(-3px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.animate-pop { animation: popIn .46s cubic-bezier(.4,0,.2,1) both; }
+
+/* ── Slide in from left ───────────────────────────────────── */
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-36px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.animate-slide-left { animation: slideInLeft .38s ease both; }
+
+/* ── Slide in from right ──────────────────────────────────── */
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(36px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.animate-slide-right { animation: slideInRight .38s ease both; }
+
+/* ── Float up with glow burst (deadline/hero cards) ─────── */
+@keyframes floatIn {
+  0%   { opacity: 0; transform: translateY(28px) scale(.95); box-shadow: 0 0 0 rgba(232,0,106,0); }
+  55%  { transform: translateY(-4px) scale(1.01); box-shadow: 0 0 28px rgba(232,0,106,.22); }
+  100% { opacity: 1; transform: translateY(0) scale(1); box-shadow: 0 4px 22px rgba(200,50,100,.10); }
+}
+.animate-float-in { animation: floatIn .55s cubic-bezier(.4,0,.2,1) both; }
+
+/* ── Number / stat count pop ─────────────────────────────── */
+@keyframes statPop {
+  0%   { opacity: 0; transform: scale(.6); }
+  70%  { transform: scale(1.12); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.animate-stat { animation: statPop .4s cubic-bezier(.4,0,.2,1) both; }
+
+/* ── Separator bar draw left-to-right ────────────────────── */
+@keyframes barDraw {
+  from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); opacity: 0; }
+  to   { clip-path: polygon(0 0, calc(100% - 30px) 0, 100% 100%, 0 100%); opacity: 1; }
+}
+.animate-bar { animation: barDraw .5s ease both; }
+
+/* ── Stagger delay helpers ───────────────────────────────── */
+.stagger-1 { animation-delay: .05s; }
+.stagger-2 { animation-delay: .10s; }
+.stagger-3 { animation-delay: .15s; }
+.stagger-4 { animation-delay: .20s; }
+.stagger-5 { animation-delay: .25s; }
+.stagger-6 { animation-delay: .30s; }
+.stagger-7 { animation-delay: .35s; }
+.stagger-8 { animation-delay: .40s; }
+
+/* ── Toast ───────────────────────────────────────────────── */
+@keyframes toastIn  { from { transform: translateY(80px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes toastOut { from { transform: translateY(0); opacity: 1; }   to { transform: translateY(80px); opacity: 0; } }
+
+/* Extra particles hidden — using only 6 subtle ones above */
+.particle:nth-child(11),
+.particle:nth-child(12),
+.particle:nth-child(13),
+.particle:nth-child(14) { display: none; }
+
+
+/* ── Gentle float (hero/empty state cards) ───────────────── */
+@keyframes gentleFloat {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-6px); }
+}
+.mission-card { animation: gentleFloat 5s ease-in-out infinite; }
+
+/* ── Page-load fade (main content) ──────────────────────── */
+@keyframes contentReveal {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.main-content { animation: contentReveal .5s ease both; }
+
+
+/* ═══════════════════════════════════════════════════════════
+   INFERNO ASCENT — Streak Counter + Level System animations
+═══════════════════════════════════════════════════════════ */
+
+/* ── Flame flicker (speed driven by data-fire on badge) ─── */
+@keyframes flameFlicker {
+  0%   { transform: scale(1)    rotate(-2deg); opacity: .90; filter: brightness(1);   }
+  20%  { transform: scale(1.10) rotate( 2deg); opacity: 1;   filter: brightness(1.25);}
+  45%  { transform: scale(.94)  rotate(-1deg); opacity: .82; filter: brightness(.90); }
+  65%  { transform: scale(1.07) rotate( 3deg); opacity: 1;   filter: brightness(1.15);}
+  85%  { transform: scale(.98)  rotate(-2deg); opacity: .88; filter: brightness(.95); }
+  100% { transform: scale(1)    rotate(-2deg); opacity: .90; filter: brightness(1);   }
+}
+
+/* applied per fire level in main.css via selector + duration */
+
+/* ── Inferno glow pulse (badge wrapper, 7+ streak) ──────── */
+@keyframes infernoGlow {
+  0%, 100% { box-shadow: 0 3px 0 #000, 0 0 14px rgba(220,38,38,.40), 0 0  0px rgba(234,88,12,0); }
+  50%       { box-shadow: 0 3px 0 #000, 0 0 30px rgba(220,38,38,.75), 0 0 50px rgba(234,88,12,.25); }
+}
+
+/* ── Ember particle rise ─────────────────────────────────── */
+@keyframes emberRise {
+  0%   { transform: translateY(0)     translateX(0)                  scale(1);   opacity: .95; }
+  40%  { transform: translateY(-35px) translateX(var(--drift, 8px))  scale(.80); opacity: .70; }
+  100% { transform: translateY(-80px) translateX(var(--drift, 8px))  scale(.30); opacity: 0;   }
+}
+
+/* ── Streak label "ON FIRE" pulse ────────────────────────── */
+@keyframes onFirePulse {
+  0%, 100% { opacity: 1;   text-shadow: 0 0  4px rgba(220,38,38,.40); }
+  50%       { opacity: .85; text-shadow: 0 0 12px rgba(220,38,38,.80); }
+}
+
+/* ── Level badge chip shimmer ────────────────────────────── */
+@keyframes levelShimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+
+/* ── Level-up banner burst ───────────────────────────────── */
+@keyframes levelUpBurst {
+  0%   { transform: scale(.80) translateY(-10px); opacity: 0; }
+  45%  { transform: scale(1.06) translateY(0);    opacity: 1; }
+  70%  { transform: scale(.97); }
+  100% { transform: scale(1);                     opacity: 1; }
+}
+
+/* ── Level-up banner fire sweep (bg gradient animation) ─── */
+@keyframes fireSweep {
+  0%   { background-position: 0%   50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0%   50%; }
+}
+
+/* ── Streak badge entrance ───────────────────────────────── */
+@keyframes streakPop {
+  0%   { transform: scale(.70); opacity: 0; }
+  60%  { transform: scale(1.10); }
+  100% { transform: scale(1);   opacity: 1; }
+}
+.streak-badge { animation: streakPop .5s cubic-bezier(.4,0,.2,1) both; }
+
+/* ── Level-up XP bar fill pulse ─────────────────────────── */
+@keyframes levelXpPulse {
+  0%   { filter: brightness(1); }
+  50%  { filter: brightness(1.35); box-shadow: 0 0 16px rgba(220,38,38,.55); }
+  100% { filter: brightness(1); }
+}
+.level-xp-pulse { animation: levelXpPulse .6s ease; }

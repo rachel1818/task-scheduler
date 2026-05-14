@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+{% block title %}Create Task List — Task Scheduler{% endblock %}
+
+{% block content %}
+<div class="section-label animate-pop">◆ BUILD YOUR MISSION LIST ◆</div>
+<div class="page-header animate-slide-left" style="animation-delay:.06s">
+  <h1>Create Task List</h1>
+  <p class="page-sub">Add your tasks below, then tell us your deadline.</p>
+</div>
+
+<!-- Warning modal: shown via JS if schedule already exists -->
+<div id="regen-modal" class="modal-overlay" style="display:none;" role="dialog" aria-modal="true">
+  <div class="modal-box animate-slide-down">
+    <h3>Regenerate Schedule?</h3>
+    <p>Adding new tasks will clear your current schedule and regenerate it. Continue?</p>
+    <div class="modal-actions">
+      <button class="btn-primary" onclick="confirmAddTasks()">Yes, continue</button>
+      <button class="btn-outline" onclick="closeRegenModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<form id="create-form" class="create-form animate-fade-up" style="animation-delay:.12s">
+
+  <!-- Global days deadline -->
+  <div class="deadline-card animate-float-in" style="animation-delay:.18s">
+    <div class="deadline-icon">📅</div>
+    <div class="deadline-fields">
+      <label class="deadline-label" for="global-days">How many days do you have to complete all tasks?</label>
+      <div class="deadline-input-wrap">
+        <input type="number" id="global-days" name="days_to_finish" placeholder="e.g. 7"
+               class="field-input deadline-input" min="1" required />
+        <span class="deadline-hint">days</span>
+      </div>
+      <span class="field-error" id="days-error"></span>
+    </div>
+  </div>
+
+  <div class="tasks-divider">
+    <span>Your Tasks</span>
+  </div>
+
+  <div id="task-rows">
+    <!-- Initial row -->
+    <div class="task-row animate-slide-left" data-index="0" style="animation-delay:.28s">
+      <div class="task-row-number">1</div>
+      <div class="task-row-fields">
+        <div class="field-group">
+          <label>Task Name</label>
+          <input type="text" name="task_name[]" placeholder="e.g. Write project proposal"
+                 class="field-input" autocomplete="off" />
+          <span class="field-error" data-field="task_name"></span>
+        </div>
+        <div class="field-group field-group--narrow">
+          <label>Time (HH:MM)</label>
+          <input type="text" name="estimated_time[]" placeholder="01:30"
+                 class="field-input" maxlength="5" pattern="\d{2}:\d{2}" />
+          <span class="field-error" data-field="estimated_time"></span>
+        </div>
+        <div class="field-group">
+          <label>Priority</label>
+          <div class="priority-pills">
+            <input type="radio" name="priority_0[]" id="p0-high"   value="high"   checked />
+            <label for="p0-high"   class="pill pill-high">High</label>
+            <input type="radio" name="priority_0[]" id="p0-medium" value="medium" />
+            <label for="p0-medium" class="pill pill-medium">Medium</label>
+            <input type="radio" name="priority_0[]" id="p0-low"    value="low"    />
+            <label for="p0-low"    class="pill pill-low">Low</label>
+          </div>
+          <span class="field-error" data-field="priority"></span>
+        </div>
+        <div class="field-group field-group--repeat">
+          <label>Repeat every <em class="repeat-n-preview"></em></label>
+          <div class="repeat-wrap">
+            <div class="repeat-chips">
+              <button type="button" class="repeat-chip" data-val="1">1d</button>
+              <button type="button" class="repeat-chip" data-val="2">2d</button>
+              <button type="button" class="repeat-chip" data-val="3">3d</button>
+              <button type="button" class="repeat-chip" data-val="5">5d</button>
+              <button type="button" class="repeat-chip" data-val="7">7d</button>
+            </div>
+            <input type="number" name="repeat_days[]" placeholder="—" min="1"
+                   class="field-input repeat-input" autocomplete="off" />
+          </div>
+          <span class="repeat-hint">days &nbsp;·&nbsp; blank = no repeat</span>
+        </div>
+      </div>
+      <button type="button" class="btn-remove-row" onclick="removeRow(this)" title="Remove row" aria-label="Remove row">✕</button>
+    </div>
+  </div>
+
+  <div class="form-actions animate-fade-up" style="animation-delay:.36s">
+    <button type="button" class="btn-outline" onclick="addTaskRow()">+ Add Another Task</button>
+    <button type="submit" class="btn-primary">Save Task List</button>
+  </div>
+</form>
+{% endblock %}
+
+
+{% block scripts %}
+<script>
+  const SCHEDULE_GENERATED = {{ 'true' if schedule_generated else 'false' }};
+  let rowCount = 1;
+
+  // (HH:MM auto-format merged into the input handler below)
+
+  // ── Add row ──────────────────────────────────────────────────
+  function addTaskRow() {
+    const i = rowCount++;
+    const container = document.getElementById('task-rows');
+    const div = document.createElement('div');
+    div.className = 'task-row animate-fade-up';
+    div.dataset.index = i;
+    div.innerHTML = `
+      <div class="task-row-number">${container.children.length + 1}</div>
+      <div class="task-row-fields">
+        <div class="field-group">
+          <label>Task Name</label>
+          <input type="text" name="task_name[]" placeholder="Task name"
+                 class="field-input" autocomplete="off" />
+          <span class="field-error" data-field="task_name"></span>
+        </div>
+        <div class="field-group field-group--narrow">
+          <label>Time (HH:MM)</label>
+          <input type="text" name="estimated_time[]" placeholder="01:30"
+                 class="field-input" maxlength="5" pattern="\\d{2}:\\d{2}" />
+          <span class="field-error" data-field="estimated_time"></span>
+        </div>
+        <div class="field-group">
+          <label>Priority</label>
+          <div class="priority-pills">
+            <input type="radio" name="priority_${i}[]" id="p${i}-high"   value="high"   checked />
+            <label for="p${i}-high"   class="pill pill-high">High</label>
+            <input type="radio" name="priority_${i}[]" id="p${i}-medium" value="medium" />
+            <label for="p${i}-medium" class="pill pill-medium">Medium</label>
+            <input type="radio" name="priority_${i}[]" id="p${i}-low"    value="low"    />
+            <label for="p${i}-low"    class="pill pill-low">Low</label>
+          </div>
+          <span class="field-error" data-field="priority"></span>
+        </div>
+        <div class="field-group field-group--repeat">
+          <label>Repeat every <em class="repeat-n-preview"></em></label>
+          <div class="repeat-wrap">
+            <div class="repeat-chips">
+              <button type="button" class="repeat-chip" data-val="1">1d</button>
+              <button type="button" class="repeat-chip" data-val="2">2d</button>
+              <button type="button" class="repeat-chip" data-val="3">3d</button>
+              <button type="button" class="repeat-chip" data-val="5">5d</button>
+              <button type="button" class="repeat-chip" data-val="7">7d</button>
+            </div>
+            <input type="number" name="repeat_days[]" placeholder="—" min="1"
+                   class="field-input repeat-input" autocomplete="off" />
+          </div>
+          <span class="repeat-hint">days &nbsp;·&nbsp; blank = no repeat</span>
+        </div>
+      </div>
+      <button type="button" class="btn-remove-row" onclick="removeRow(this)" title="Remove row">✕</button>
+    `;
+    container.appendChild(div);
+    renumberRows();
+    div.querySelector('input[type="text"]').focus();
+  }
+
+  function removeRow(btn) {
+    const row = btn.closest('.task-row');
+    const container = document.getElementById('task-rows');
+    if (container.children.length === 1) {
+      showToast('You need at least one task row.', 'error');
+      return;
+    }
+    row.remove();
+    renumberRows();
+  }
+
+  function renumberRows() {
+    document.querySelectorAll('#task-rows .task-row').forEach((row, idx) => {
+      row.querySelector('.task-row-number').textContent = idx + 1;
+    });
+  }
+
+  // ── Repeat chip click handler ────────────────────────────────
+  document.addEventListener('click', function(e) {
+    const chip = e.target.closest('.repeat-chip');
+    if (!chip) return;
+    const row      = chip.closest('.task-row');
+    const input    = row.querySelector('.repeat-input');
+    const preview  = row.querySelector('.repeat-n-preview');
+    const allChips = row.querySelectorAll('.repeat-chip');
+    const val      = chip.dataset.val;
+
+    // Toggle off if already active
+    if (chip.classList.contains('active')) {
+      chip.classList.remove('active');
+      input.value = '';
+      if (preview) preview.textContent = '';
+    } else {
+      allChips.forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      input.value = val;
+      if (preview) preview.textContent = val + 'd';
+    }
+  });
+
+  // Sync preview + deselect chips when user types manually
+  document.addEventListener('input', function(e) {
+    if (e.target.classList.contains('repeat-input')) {
+      const row     = e.target.closest('.task-row');
+      const preview = row.querySelector('.repeat-n-preview');
+      const chips   = row.querySelectorAll('.repeat-chip');
+      const v       = e.target.value.trim();
+      chips.forEach(c => c.classList.toggle('active', c.dataset.val === v));
+      if (preview) preview.textContent = v ? v + 'd' : '';
+    }
+    // existing HH:MM formatter
+    if (e.target.name === 'estimated_time[]') {
+      let v = e.target.value.replace(/\D/g, '');
+      if (v.length >= 3) v = v.slice(0,2) + ':' + v.slice(2,4);
+      e.target.value = v;
+    }
+  });
+
+  // ── Collect form data ────────────────────────────────────────
+  function collectFormData() {
+    const rows = document.querySelectorAll('#task-rows .task-row');
+    const names       = [...rows].map(r => r.querySelector('input[name="task_name[]"]').value);
+    const times       = [...rows].map(r => r.querySelector('input[name="estimated_time[]"]').value);
+    const priorities  = [...rows].map(r => {
+      const checked = r.querySelector('input[type="radio"]:checked');
+      return checked ? checked.value : '';
+    });
+    const repeatDays  = [...rows].map(r => r.querySelector('.repeat-input').value.trim());
+    const days = document.getElementById('global-days').value;
+    const fd = new FormData();
+    names.forEach(v       => fd.append('task_name[]', v));
+    times.forEach(v       => fd.append('estimated_time[]', v));
+    priorities.forEach(v  => fd.append('priority[]', v));
+    repeatDays.forEach(v  => fd.append('repeat_days[]', v));
+    names.forEach(()      => fd.append('days_to_finish[]', days));
+    return fd;
+  }
+
+  // ── Submit ───────────────────────────────────────────────────
+  document.getElementById('create-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    // Validate days field
+    const daysVal = parseInt(document.getElementById('global-days').value);
+    if (!daysVal || daysVal < 1) {
+      const errEl = document.getElementById('days-error');
+      errEl.textContent = 'Please enter at least 1 day.';
+      shakeElement(document.getElementById('global-days'));
+      return;
+    }
+    document.getElementById('days-error').textContent = '';
+    if (SCHEDULE_GENERATED) {
+      document.getElementById('regen-modal').style.display = 'flex';
+    } else {
+      submitTasks();
+    }
+  });
+
+  function confirmAddTasks() {
+    closeRegenModal();
+    submitTasks();
+  }
+
+  function closeRegenModal() {
+    document.getElementById('regen-modal').style.display = 'none';
+  }
+
+  function clearErrors() {
+    document.querySelectorAll('.field-error').forEach(el => el.textContent = '');
+    document.querySelectorAll('.field-input').forEach(el => el.classList.remove('input-error'));
+  }
+
+  function submitTasks() {
+    clearErrors();
+    const fd = collectFormData();
+
+    fetch('{{ url_for("main.create_task") }}', {
+      method: 'POST',
+      body: fd,
+    })
+    .then(r => r.json().then(data => ({ status: r.status, data })))
+    .then(({ status, data }) => {
+      if (status === 200 && data.success) {
+        showToast(`${data.count} task${data.count !== 1 ? 's' : ''} added!`, 'success');
+        // Clear rows and start fresh
+        document.getElementById('task-rows').innerHTML = '';
+        rowCount = 0;
+        addTaskRow();
+        // Redirect to schedule after short delay
+        setTimeout(() => { window.location.href = '{{ url_for("main.generate_schedule") }}'; }, 1200);
+      } else if (data.errors) {
+        data.errors.forEach(err => {
+          const rows = document.querySelectorAll('#task-rows .task-row');
+          const row  = rows[err.row];
+          if (!row) return;
+          const errSpan = row.querySelector(`.field-error[data-field="${err.field}"]`);
+          const input   = row.querySelector(`[name="${err.field}[]"]`);
+          if (errSpan) errSpan.textContent = err.message;
+          if (input)   { input.classList.add('input-error'); shakeElement(input); }
+        });
+      } else {
+        showToast('Something went wrong. Please try again.', 'error');
+      }
+    })
+    .catch(() => showToast('Network error. Please try again.', 'error'));
+  }
+</script>
+{% endblock %}

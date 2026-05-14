@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}History — To Do List{% endblock %}
+
+{% block content %}
+
+<div class="section-label animate-pop">◆ COMPLETED TASKS ◆</div>
+
+{% if not completed_tasks %}
+<div class="mission-card animate-float-in" style="animation-delay:.1s">
+  <div class="mission-icon-wrap">
+    <div class="mission-target">
+      <div class="target-ring ring-outer"></div>
+      <div class="target-ring ring-mid"></div>
+      <div class="target-ring ring-inner"></div>
+      <div class="target-cross"></div>
+    </div>
+  </div>
+  <h2 class="mission-title">No Completed Tasks</h2>
+  <p class="mission-sub">Tasks you finish will appear here.<br>Start completing tasks to build your history.</p>
+  <div class="mission-actions">
+    <a href="{{ url_for('main.home') }}" class="btn-primary">Go to Board</a>
+  </div>
+</div>
+
+{% else %}
+
+<div class="history-header animate-slide-left" style="animation-delay:.1s">
+  <span class="history-count">{{ completed_tasks|length }} task{{ 's' if completed_tasks|length != 1 }} completed</span>
+  <form action="{{ url_for('main.clear_history') }}" method="POST"
+        onsubmit="return confirm('Delete all completed task history? This cannot be undone.')">
+    <button type="submit" class="btn-delete-all">Delete All</button>
+  </form>
+</div>
+
+{% for date_key in sorted_dates %}
+<section class="day-section animate-fade-up" style="animation-delay: {{ loop.index0 * 40 }}ms">
+  <div class="day-section-header">
+    {% if date_key %}
+      <h2 class="day-section-title">{{ date_key.strftime('%B %d, %Y') }}</h2>
+    {% else %}
+      <h2 class="day-section-title">Unknown Date</h2>
+    {% endif %}
+    <span class="day-section-count">{{ by_date[date_key]|length }} task{{ 's' if by_date[date_key]|length != 1 }}</span>
+  </div>
+
+  <div class="task-card-list">
+    {% for task in by_date[date_key] %}
+    <div class="task-card update-card card-done animate-fade-up"
+         style="animation-delay: {{ loop.index0 * 30 }}ms">
+      <span class="priority-badge badge-{{ task.priority }}">{{ task.priority | capitalize }}</span>
+      <div class="task-card-body">
+        <h3 class="task-name">{{ task.task_name }}</h3>
+        <div class="task-meta">
+          <span class="task-time">⏱ {{ task.estimated_time }}</span>
+          <span class="status-chip chip-done">Done</span>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+
+{% endif %}
+
+{% endblock %}

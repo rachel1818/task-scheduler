@@ -1,0 +1,13 @@
+.env
+__pycache__/
+*.pyc
+*.db
+.tmp/
+credentials.json
+token.json
+*.egg-info/
+dist/
+build/
+instance/
+.venv/
+venv/

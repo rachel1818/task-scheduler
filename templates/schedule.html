@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Schedule — Task Scheduler{% endblock %}
+
+{% block content %}
+<div class="section-label animate-pop">◆ MISSION SCHEDULE ◆</div>
+<div class="page-header animate-slide-left" style="animation-delay:.07s">
+  <h1>Your Schedule</h1>
+  <p class="page-sub">
+    {% if schedule_generated and not all_done %}
+      Here's how your tasks are distributed across {{ total_days }} day{{ 's' if total_days != 1 }}.
+    {% elif all_done %}
+      All missions completed.
+    {% else %}
+      Ready to generate your daily plan.
+    {% endif %}
+  </p>
+</div>
+
+<!-- ── Generate UI (no schedule yet) ──────────────────────── -->
+{% if not schedule_generated %}
+<div class="schedule-generate-card animate-float-in" style="animation-delay:.14s">
+  <div class="schedule-icon">📅</div>
+  <h2>Generate Your Schedule</h2>
+  <p>
+    The scheduler will distribute your tasks across days,<br>
+    placing one high-priority task per day where possible.
+  </p>
+
+  <!-- Spinner (shown on submit) -->
+  <div id="spinner" style="display:none;" class="spinner-wrap">
+    <span>Generating your schedule</span>
+    <span class="loading-dots"><span>.</span><span>.</span><span>.</span></span>
+  </div>
+
+  <form id="schedule-form" action="{{ url_for('main.generate_schedule') }}" method="POST">
+    <button type="submit" class="btn-primary btn-lg" id="generate-btn">
+      Generate Schedule
+    </button>
+  </form>
+</div>
+
+<!-- ── All done: cleared schedule ─────────────────────────── -->
+{% elif all_done %}
+<div class="mission-card animate-fade-up" style="margin-top:1.5rem;">
+  <div class="all-done-emoji" style="font-size:3rem; margin-bottom:1rem;">🏆</div>
+  <h2 class="mission-title">All Missions Complete!</h2>
+  <p class="mission-sub">Your schedule has been cleared.<br>View your completed missions in History.</p>
+  <div class="mission-actions">
+    <a href="{{ url_for('main.history') }}" class="btn-primary">View History</a>
+    <a href="{{ url_for('main.create_task') }}" class="btn-outline">New Season</a>
+  </div>
+</div>
+
+<!-- ── Existing schedule display ──────────────────────────── -->
+{% else %}
+<div class="schedule-actions animate-slide-left" style="animation-delay:.1s">
+  <form action="{{ url_for('main.start_schedule') }}" method="POST">
+    <button type="submit" class="btn-primary btn-lg">▶ Start Schedule</button>
+  </form>
+  <form action="{{ url_for('main.generate_schedule') }}" method="POST"
+        onsubmit="return confirm('Regenerate schedule? This will reassign all task days.')">
+    <button type="submit" class="btn-outline">↺ Regenerate</button>
+  </form>
+</div>
+
+<div class="schedule-grid">
+  {% if by_day %}
+    {% for day in by_day|sort %}
+      {% if day == 0 %}
+        <div class="schedule-day-card animate-fade-up" style="animation-delay: {{ loop.index0 * 60 }}ms">
+          <div class="schedule-day-header unscheduled-header">
+            <span class="day-chip">Unscheduled</span>
+          </div>
+          <ul class="schedule-task-list">
+            {% for task in by_day[day] %}
+            <li class="schedule-task">
+              <span class="priority-badge badge-{{ task.priority }}">{{ task.priority | capitalize }}</span>
+              <span class="schedule-task-name">{{ task.task_name }}</span>
+              <span class="schedule-task-time">{{ task.estimated_time }}</span>
+              <span class="status-chip chip-pending">Pending</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% else %}
+        <div class="schedule-day-card animate-fade-up" style="animation-delay: {{ loop.index0 * 60 }}ms">
+          <div class="schedule-day-header">
+            <span class="day-chip">Day {{ day }}</span>
+            <span class="day-task-count">{{ by_day[day]|length }} task{{ 's' if by_day[day]|length != 1 }}</span>
+          </div>
+          <ul class="schedule-task-list">
+            {% for task in by_day[day] %}
+            <li class="schedule-task">
+              <span class="priority-badge badge-{{ task.priority }}">{{ task.priority | capitalize }}</span>
+              <span class="schedule-task-name">{{ task.task_name }}</span>
+              <span class="schedule-task-time">{{ task.estimated_time }}</span>
+              <span class="status-chip chip-pending">Pending</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    {% endfor %}
+  {% else %}
+    <div class="empty-state">
+      <p>No pending tasks in schedule.</p>
+    </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const scheduleForm = document.getElementById('schedule-form');
+  if (scheduleForm) {
+    scheduleForm.addEventListener('submit', function() {
+      document.getElementById('spinner').style.display = 'flex';
+      document.getElementById('generate-btn').disabled = true;
+      document.getElementById('generate-btn').textContent = 'Generating...';
+    });
+  }
+</script>
+{% endblock %}
